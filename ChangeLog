@@ -1,6 +1,7 @@
-2026-12-17  Michael Chirio  <chiricom@google.com>
+2026-12-17  Michael Chirico  <chiricom@google.com>
 
-        * src/S4_classes.h: Drop version guard for 13-year-old Rcpp 0.10.6
+	* src/S4_classes.h: Remove redundant copy constructors and copy
+	assignment operators, delegating to Rcpp::S4 instead
 
 2026-11-09  Michael Chirico  <chiricom@google.com>
 
