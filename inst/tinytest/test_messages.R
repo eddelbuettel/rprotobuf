@@ -53,4 +53,25 @@ expect_equal(a$toTextFormat(), "OptionalGroup {\n  a: 3\n}\nrepeated_nested_mess
 expect_equal(a$toDebugString(), a$toString())
 expect_equal(a$toString(debug = FALSE), a$toTextFormat())
 expect_equal(a$toString(debug = TRUE), a$toDebugString())
+
+## Verify that creating Message objects reuses the cached class definition
+## rather than calling methods::getClass() on each allocation.
+counter <- new.env(parent = emptyenv())
+counter$get_class_calls <- 0L
+trace(
+    methods::getClass,
+    tracer = function() counter$get_class_calls <- counter$get_class_calls + 1L,
+    print = FALSE
+)
+items <- tryCatch(
+    a$repeated_nested_message,
+    finally = untrace(methods::getClass)
+)
+expect_identical(counter$get_class_calls, 0L)
+expect_identical(vapply(items, function(item) item$bb, integer(1L)), 3:4)
+expect_identical(
+    items[[1L]],
+    new("Message", pointer = items[[1L]]@pointer,
+        type = "protobuf_unittest.TestAllTypes.NestedMessage")
+)
 #}

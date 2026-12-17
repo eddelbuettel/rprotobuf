@@ -118,7 +118,15 @@ class S4_EnumDescriptor : public Rcpp::S4 {
 
 class S4_Message : public Rcpp::S4 {
    public:
-    S4_Message(const GPB::Message* d) : S4("Message") {
+    // Cache the "Message" class definition to avoid repeated getClass() lookups.
+    S4_Message(const GPB::Message* d) : S4() {
+        static SEXP message_class = NULL;
+        if (!message_class) {
+            message_class = R_do_MAKE_CLASS("Message");
+            R_PreserveObject(message_class);
+        }
+        Rcpp::Shield<SEXP> object(R_do_new_object(message_class));
+        SetSexp(object);
         slot("pointer") = Rcpp::XPtr<GPB::Message>(const_cast<GPB::Message*>(d), true);
         slot("type") = d->GetDescriptor()->full_name();
     }
