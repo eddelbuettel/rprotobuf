@@ -1,3 +1,7 @@
+2026-12-17  Michael Chirio  <chiricom@google.com>
+
+        * src/S4_classes.h: Drop version guard for 13-year-old Rcpp 0.10.6
+
 2026-11-09  Michael Chirico  <chiricom@google.com>
 
 	* src/rprotobuf.h: Include <cstdint> and replace legacy GPB::int32,

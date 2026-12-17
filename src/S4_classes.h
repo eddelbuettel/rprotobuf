@@ -26,14 +26,8 @@
 
 namespace rprotobuf {
 
-// deal with Rcpp API changes
-#if defined(RCPP_VERSION) && RCPP_VERSION <= Rcpp_Version(0,10,6)
-    #define SetSexp setSEXP
-    #define AsSexp  asSexp
-#else
-    #define SetSexp set__
-    #define AsSexp  get__
-#endif
+#define SetSexp set__
+#define AsSexp  get__
 
 using Rcpp::S4;
 
