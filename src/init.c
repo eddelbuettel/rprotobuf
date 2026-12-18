@@ -113,6 +113,7 @@ extern SEXP getMessageField(SEXP, SEXP);
 extern SEXP getProtobufDescriptor(SEXP);
 extern SEXP has_enum_name(SEXP, SEXP);
 extern SEXP identical_messages(SEXP, SEXP);
+extern SEXP init_s4_class_cache(SEXP);
 extern SEXP Message__add_values(SEXP, SEXP, SEXP);
 extern SEXP Message__as_character(SEXP);
 extern SEXP Message__as_json(SEXP, SEXP, SEXP);
@@ -148,6 +149,7 @@ extern SEXP MethodDescriptor__output_type(SEXP);
 extern SEXP newProtocolBufferLookup(SEXP);
 extern SEXP newProtoMessage(SEXP);
 extern SEXP readProtoFiles_cpp(SEXP, SEXP);
+extern void release_s4_class_cache(void);
 extern SEXP resetDescriptorPool_cpp(void);
 extern SEXP ServiceDescriptor__as_character(SEXP);
 extern SEXP ServiceDescriptor__as_list(SEXP);
@@ -271,6 +273,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"getProtobufDescriptor",                    (DL_FUNC) &getProtobufDescriptor,                     1},
     {"has_enum_name",                            (DL_FUNC) &has_enum_name,                             2},
     {"identical_messages",                       (DL_FUNC) &identical_messages,                        2},
+    {"init_s4_class_cache",                      (DL_FUNC) &init_s4_class_cache,                       1},
     {"Message__add_values",                      (DL_FUNC) &Message__add_values,                       3},
     {"Message__as_character",                    (DL_FUNC) &Message__as_character,                     1},
     {"Message__as_json",                         (DL_FUNC) &Message__as_json,                          3},
@@ -349,5 +352,6 @@ void R_init_RProtoBuf(DllInfo *dll) {
 }
 
 void R_unload_RProtoBuf(DllInfo* dll) {
+    release_s4_class_cache();
     resetDescriptorPool_cpp();
 }

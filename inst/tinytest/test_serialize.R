@@ -81,4 +81,57 @@ person$name <- "Murray"
 
 expect_true(person$isInitialized())
 expect_true(length(serialize(person, NULL)) > 1)
+
+## Verify all concrete stream S4 classes use cached class definitions rather
+## than calling methods::getClass() on each allocation.
+local({
+    tmp_in <- tempfile()
+    tmp_out <- tempfile()
+    tmp_con_out <- tempfile()
+    on.exit(unlink(c(tmp_in, tmp_out, tmp_con_out)), add = TRUE)
+    writeBin(as.raw(1:4), tmp_in)
+
+    ## Warm up S4 generic dispatch caches for stream constructors.
+    local({
+        invisible(ArrayInputStream(as.raw(1:4)))
+        invisible(ArrayOutputStream(16L))
+        invisible(FileInputStream(tmp_in, -1L, TRUE))
+        invisible(FileOutputStream(tmp_out, -1L, TRUE))
+        con_in0 <- file(tmp_in, open = "rb")
+        on.exit(close(con_in0), add = TRUE)
+        invisible(ConnectionInputStream(con_in0))
+        con_out0 <- file(tmp_con_out, open = "wb")
+        on.exit(close(con_out0), add = TRUE)
+        invisible(ConnectionOutputStream(con_out0))
+    })
+
+    con_in <- file(tmp_in, open = "rb")
+    on.exit(close(con_in), add = TRUE, after = FALSE)
+    con_out <- file(tmp_con_out, open = "wb")
+    on.exit(close(con_out), add = TRUE, after = FALSE)
+
+    counter <- new.env(parent = emptyenv())
+    counter$get_class_calls <- 0L
+    suppressMessages(trace(
+        methods::getClass,
+        tracer = function() counter$get_class_calls <- counter$get_class_calls + 1L,
+        print = FALSE
+    ))
+    tryCatch({
+        ais <- ArrayInputStream(as.raw(1:4))
+        aos <- ArrayOutputStream(16L)
+        fis <- FileInputStream(tmp_in, -1L, TRUE)
+        fos <- FileOutputStream(tmp_out, -1L, TRUE)
+        cis <- ConnectionInputStream(con_in)
+        cos <- ConnectionOutputStream(con_out)
+    }, finally = suppressMessages(untrace(methods::getClass)))
+
+    expect_identical(counter$get_class_calls, 0L)
+    expect_identical(attr(class(ais), "package"), "RProtoBuf")
+    expect_identical(attr(class(aos), "package"), "RProtoBuf")
+    expect_identical(attr(class(fis), "package"), "RProtoBuf")
+    expect_identical(attr(class(fos), "package"), "RProtoBuf")
+    expect_identical(attr(class(cis), "package"), "RProtoBuf")
+    expect_identical(attr(class(cos), "package"), "RProtoBuf")
+})
 #}

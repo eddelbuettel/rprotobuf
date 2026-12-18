@@ -5,6 +5,88 @@
 
 namespace rprotobuf {
 
+namespace {
+
+const char* const s4_class_names[] = {
+    "EnumValueDescriptor",
+    "Descriptor",
+    "FileDescriptor",
+    "FieldDescriptor",
+    "ServiceDescriptor",
+    "MethodDescriptor",
+    "EnumDescriptor",
+    "Message",
+    "ArrayOutputStream",
+    "ArrayInputStream",
+    "FileInputStream",
+    "ConnectionInputStream",
+    "FileOutputStream",
+    "ConnectionOutputStream",
+};
+
+constexpr size_t kNumS4Classes = static_cast<size_t>(S4Class::Count);
+static_assert(sizeof(s4_class_names) / sizeof(s4_class_names[0]) == kNumS4Classes,
+              "s4_class_names must match S4Class enum");
+
+SEXP s4_class_defs[kNumS4Classes] = {};
+
+SEXP get_s4_class(S4Class cls) {
+    size_t idx = static_cast<size_t>(cls);
+    SEXP def = s4_class_defs[idx];
+    if (!def) {
+        Rcpp::Shield<SEXP> looked_up(R_do_MAKE_CLASS(s4_class_names[idx]));
+        R_PreserveObject(looked_up);
+        s4_class_defs[idx] = looked_up;
+        def = looked_up;
+    }
+    return def;
+}
+
+}  // namespace
+
+RcppExport void release_s4_class_cache(void) {
+    for (size_t i = 0; i < kNumS4Classes; i++) {
+        if (s4_class_defs[i]) {
+            R_ReleaseObject(s4_class_defs[i]);
+            s4_class_defs[i] = NULL;
+        }
+    }
+}
+
+RcppExport SEXP init_s4_class_cache(SEXP defs) {
+    BEGIN_RCPP
+    if (!Rf_isNewList(defs) || static_cast<size_t>(Rf_length(defs)) != kNumS4Classes) {
+        Rcpp::stop("expected a list of %d S4 class definitions", static_cast<int>(kNumS4Classes));
+    }
+    SEXP names = Rf_getAttrib(defs, R_NamesSymbol);
+    if (!Rf_isString(names) || static_cast<size_t>(Rf_length(names)) != kNumS4Classes) {
+        Rcpp::stop("expected named list of S4 class definitions");
+    }
+    for (size_t i = 0; i < kNumS4Classes; i++) {
+        const char* name = CHAR(STRING_ELT(names, i));
+        if (strcmp(name, s4_class_names[i]) != 0) {
+            Rcpp::stop("unexpected S4 class name at index %d: '%s' (expected '%s')",
+                       static_cast<int>(i), name, s4_class_names[i]);
+        }
+        SEXP def = VECTOR_ELT(defs, i);
+        if (def == R_NilValue || !Rf_isS4(def)) {
+            Rcpp::stop("invalid S4 class definition for '%s'", s4_class_names[i]);
+        }
+    }
+    release_s4_class_cache();
+    for (size_t i = 0; i < kNumS4Classes; i++) {
+        SEXP def = VECTOR_ELT(defs, i);
+        R_PreserveObject(def);
+        s4_class_defs[i] = def;
+    }
+    return R_NilValue;
+    END_RCPP
+}
+
+SEXP new_s4_object(S4Class cls) {
+    return R_do_new_object(get_s4_class(cls));
+}
+
 GPB::Message* PROTOTYPE(const GPB::Descriptor* desc) {
     RPB_DEBUG_BEGIN("PROTOTYPE")
 #ifdef RPB_DEBUG

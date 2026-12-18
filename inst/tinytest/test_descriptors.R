@@ -26,4 +26,39 @@ expect_equal(tutorial.Person$nonexistantfoobarbaz, NULL)
 ## But we raise an error with invalid indices with '[['.
 expect_error(tutorial.Person[[909]])
 expect_error(tutorial.Person[["nonexistantfoobarbaz"]])
+
+## Verify all descriptor S4 classes use cached class definitions rather than
+## calling methods::getClass() on each allocation.
+## Warm up S4 generic dispatch caches first.
+invisible(value(tutorial.Person.PhoneType, 1L))
+invisible(fileDescriptor(tutorial.Person))
+invisible(method(fileDescriptor(P("rprotobuf.HelloWorldRequest"))$HelloWorldService, 1L))
+
+counter <- new.env(parent = emptyenv())
+counter$get_class_calls <- 0L
+suppressMessages(trace(
+    methods::getClass,
+    tracer = function() counter$get_class_calls <- counter$get_class_calls + 1L,
+    print = FALSE
+))
+tryCatch({
+    d <- P("tutorial.Person")
+    f <- d$email
+    e <- P("tutorial.Person.PhoneType")
+    ev <- value(e, 1L)
+    fd <- fileDescriptor(d)
+    svc <- fileDescriptor(P("rprotobuf.HelloWorldRequest"))$HelloWorldService
+    meth <- method(svc, 1L)
+}, finally = suppressMessages(untrace(methods::getClass)))
+expect_identical(counter$get_class_calls, 0L)
+expect_identical(
+    d,
+    new("Descriptor", pointer = d@pointer, type = "tutorial.Person")
+)
+expect_identical(attr(class(f), "package"), "RProtoBuf")
+expect_identical(attr(class(e), "package"), "RProtoBuf")
+expect_identical(attr(class(ev), "package"), "RProtoBuf")
+expect_identical(attr(class(fd), "package"), "RProtoBuf")
+expect_identical(attr(class(svc), "package"), "RProtoBuf")
+expect_identical(attr(class(meth), "package"), "RProtoBuf")
 #}

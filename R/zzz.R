@@ -1,5 +1,28 @@
 
+.initS4ClassCache <- function(ns) {
+    classes <- c(
+        "EnumValueDescriptor",
+        "Descriptor",
+        "FileDescriptor",
+        "FieldDescriptor",
+        "ServiceDescriptor",
+        "MethodDescriptor",
+        "EnumDescriptor",
+        "Message",
+        "ArrayOutputStream",
+        "ArrayInputStream",
+        "FileInputStream",
+        "ConnectionInputStream",
+        "FileOutputStream",
+        "ConnectionOutputStream"
+    )
+    defs <- lapply(classes, methods::getClassDef, where = ns, inherits = FALSE)
+    names(defs) <- classes
+    .Call(init_s4_class_cache, defs)
+}
+
 .onLoad <- function(libname, pkgname ){
+    .initS4ClassCache(asNamespace(pkgname))
     ##minversion <- packageDescription(pkgname, lib.loc=libname)$MinimumLibProtoVersion
     ##minversion <- as.integer( gsub( "[[:space:]]+", "", minversion ) )
     ##.Call(check_libprotobuf_version, minversion)
