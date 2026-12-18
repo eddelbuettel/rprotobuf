@@ -1,21 +1,6 @@
 
 .initS4ClassCache <- function(ns) {
-    classes <- c(
-        "EnumValueDescriptor",
-        "Descriptor",
-        "FileDescriptor",
-        "FieldDescriptor",
-        "ServiceDescriptor",
-        "MethodDescriptor",
-        "EnumDescriptor",
-        "Message",
-        "ArrayOutputStream",
-        "ArrayInputStream",
-        "FileInputStream",
-        "ConnectionInputStream",
-        "FileOutputStream",
-        "ConnectionOutputStream"
-    )
+    classes <- methods::getClasses(where = ns, inherits = FALSE)
     defs <- lapply(classes, methods::getClassDef, where = ns, inherits = FALSE)
     names(defs) <- classes
     .Call(init_s4_class_cache, defs)

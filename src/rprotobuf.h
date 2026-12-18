@@ -125,21 +125,26 @@ RCPP_ENUM_TRAITS(GPB::FieldDescriptor::Type)
 
 namespace rprotobuf {
 
+#define RPB_S4_CLASSES(X)      \
+    X(EnumValueDescriptor)     \
+    X(Descriptor)              \
+    X(FileDescriptor)          \
+    X(FieldDescriptor)         \
+    X(ServiceDescriptor)       \
+    X(MethodDescriptor)        \
+    X(EnumDescriptor)          \
+    X(Message)                 \
+    X(ArrayOutputStream)       \
+    X(ArrayInputStream)        \
+    X(FileInputStream)         \
+    X(ConnectionInputStream)   \
+    X(FileOutputStream)        \
+    X(ConnectionOutputStream)
+
 enum class S4Class {
-    EnumValueDescriptor = 0,
-    Descriptor,
-    FileDescriptor,
-    FieldDescriptor,
-    ServiceDescriptor,
-    MethodDescriptor,
-    EnumDescriptor,
-    Message,
-    ArrayOutputStream,
-    ArrayInputStream,
-    FileInputStream,
-    ConnectionInputStream,
-    FileOutputStream,
-    ConnectionOutputStream,
+#define RPB_S4_ENUM_ENTRY(NAME) NAME,
+    RPB_S4_CLASSES(RPB_S4_ENUM_ENTRY)
+#undef RPB_S4_ENUM_ENTRY
     Count
 };
 
