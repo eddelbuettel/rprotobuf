@@ -6,7 +6,7 @@
 	release_s4_class_cache): Declare S4 class cache API and remove
 	NEW_S4_OBJECT macro
 	* src/rprotobuf.cpp: Store cached S4 class definitions with internal
-	linkage, protect fallback lookups, and release preserved definitions
+	linkage and release preserved definitions on unload
 	* src/S4_classes.h: Instantiate all S4 wrapper classes via
 	new_s4_object()
 	* src/streams.cpp: Instantiate file and connection stream S4 classes

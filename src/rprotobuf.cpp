@@ -19,18 +19,6 @@ static_assert(sizeof(s4_class_names) / sizeof(s4_class_names[0]) == kNumS4Classe
 
 SEXP s4_class_defs[kNumS4Classes] = {};
 
-SEXP get_s4_class(S4Class cls) {
-    size_t idx = static_cast<size_t>(cls);
-    SEXP def = s4_class_defs[idx];
-    if (!def) {
-        Rcpp::Shield<SEXP> looked_up(R_do_MAKE_CLASS(s4_class_names[idx]));
-        R_PreserveObject(looked_up);
-        s4_class_defs[idx] = looked_up;
-        def = looked_up;
-    }
-    return def;
-}
-
 }  // namespace
 
 extern "C" void release_s4_class_cache(void) {
@@ -81,7 +69,7 @@ RcppExport SEXP init_s4_class_cache(SEXP defs) {
 }
 
 SEXP new_s4_object(S4Class cls) {
-    return R_do_new_object(get_s4_class(cls));
+    return R_do_new_object(s4_class_defs[static_cast<size_t>(cls)]);
 }
 
 GPB::Message* PROTOTYPE(const GPB::Descriptor* desc) {
