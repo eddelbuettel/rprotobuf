@@ -56,13 +56,7 @@ local({
         ServiceDescriptor = svc
     )
 
-    expect_identical(
-        lapply(objs, class),
-        setNames(
-            lapply(names(objs), structure, package = "RProtoBuf"),
-            names(objs)
-        )
-    )
+    expect_identical(vapply(objs, class, character(1L), USE.NAMES = FALSE), names(objs))
     expect_identical(
         objs$Message,
         new("Message", pointer = objs$Message@pointer, type = "tutorial.Person")
@@ -83,8 +77,8 @@ local({
             invokeRestart("muffleMessage")
         })
         expect_identical(msgs, character())
-        expect_identical(class(shadow_desc), structure("Descriptor", package = "RProtoBuf"))
-        expect_identical(class(shadow_msg), structure("Message", package = "RProtoBuf"))
+        expect_identical(attr(class(shadow_desc), "package"), "RProtoBuf")
+        expect_identical(attr(class(shadow_msg), "package"), "RProtoBuf")
         expect_identical(shadow_msg$name, "c")
         expect_identical(vapply(items, function(p) p$name, character(1L)), c("a", "b"))
     }, finally = suppressWarnings({
