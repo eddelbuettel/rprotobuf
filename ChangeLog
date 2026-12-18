@@ -13,10 +13,8 @@
 	via new_s4_object()
 	* src/init.c: Register init_s4_class_cache and call
 	release_s4_class_cache() in R_unload_RProtoBuf()
-	* inst/tinytest/test_messages.R: Test Message S4 class caching across
-	entry points and class-name collision resistance
-	* inst/tinytest/test_descriptors.R: Test descriptor S4 class caching
-	* inst/tinytest/test_serialize.R: Test stream S4 class caching
+	* inst/tinytest/test_s4_cache.R: Test S4 class caching across all
+	concrete RProtoBuf S4 classes and class-name collision resistance
 
 2026-12-17  Michael Chirico  <chiricom@google.com>
 

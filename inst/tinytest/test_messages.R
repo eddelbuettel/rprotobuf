@@ -53,47 +53,4 @@ expect_equal(a$toTextFormat(), "OptionalGroup {\n  a: 3\n}\nrepeated_nested_mess
 expect_equal(a$toDebugString(), a$toString())
 expect_equal(a$toString(debug = FALSE), a$toTextFormat())
 expect_equal(a$toString(debug = TRUE), a$toDebugString())
-
-## Verify that creating Message objects across entry points uses the cached
-## class definition rather than calling methods::getClass() on each allocation.
-raw_a <- a$serialize(NULL)
-## Warm up S4 generic dispatch caches so only C-level class lookups are counted.
-invisible(clone(a))
-invisible(protobuf_unittest.TestAllTypes$read(raw_a))
-invisible(a$fetch("repeated_nested_message", 1:2))
-
-counter <- new.env(parent = emptyenv())
-counter$get_class_calls <- 0L
-suppressMessages(trace(
-    methods::getClass,
-    tracer = function() counter$get_class_calls <- counter$get_class_calls + 1L,
-    print = FALSE
-))
-tryCatch({
-    items <- a$repeated_nested_message
-    cloned <- clone(a)
-    fresh <- new(protobuf_unittest.TestAllTypes)
-    parsed <- protobuf_unittest.TestAllTypes$read(raw_a)
-    fetched <- a$fetch("repeated_nested_message", 1:2)
-}, finally = suppressMessages(untrace(methods::getClass)))
-expect_identical(counter$get_class_calls, 0L)
-expect_identical(vapply(items, function(item) item$bb, integer(1L)), 3:4)
-expect_identical(vapply(fetched, function(item) item$bb, integer(1L)), 3:4)
-expect_true(identical(cloned, a))
-expect_true(identical(parsed, a))
-expect_identical(attr(class(fresh), "package"), "RProtoBuf")
-expect_identical(
-    items[[1L]],
-    new("Message", pointer = items[[1L]]@pointer,
-        type = "protobuf_unittest.TestAllTypes.NestedMessage")
-)
-
-## Verify a conflicting S4 class named "Message" does not hijack RProtoBuf.
-setClass("Message", slots = c(body = "character"), where = .GlobalEnv)
-tryCatch({
-    shadow_msg <- new(protobuf_unittest.TestAllTypes.NestedMessage, bb = 7L)
-    expect_identical(attr(class(shadow_msg), "package"), "RProtoBuf")
-    expect_identical(shadow_msg$bb, 7L)
-    expect_identical(a$repeated_nested_message[[1L]]$bb, 3L)
-}, finally = suppressWarnings(removeClass("Message", where = .GlobalEnv)))
 #}
