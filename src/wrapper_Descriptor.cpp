@@ -155,8 +155,7 @@ RPB_FUNCTION_2(S4_Message, METHOD(readMessageFromConnection), Rcpp::XPtr<GPB::De
     // TODO(mstokely): Check return value!
     message->ParsePartialFromCodedStream(&coded_stream);
 
-    S4_Message res(message);
-    return res;
+    return S4_Message(message);
 }
 
 RPB_FUNCTION_2(S4_Message, METHOD(readMessageFromRawVector), Rcpp::XPtr<GPB::Descriptor> desc,
