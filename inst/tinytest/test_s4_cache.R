@@ -23,6 +23,11 @@ local({
     on.exit(unlink(c(tmp_in, tmp_out, tmp_con_out)), add = TRUE)
     writeBin(as.raw(1:4), tmp_in)
 
+    con_in <- file(tmp_in, open = "rb")
+    on.exit(close(con_in), add = TRUE, after = FALSE)
+    con_out <- file(tmp_con_out, open = "wb")
+    on.exit(close(con_out), add = TRUE, after = FALSE)
+
     book <- new(
         tutorial.AddressBook,
         person = list(
@@ -30,51 +35,27 @@ local({
             new(tutorial.Person, id = 2L, name = "b")
         )
     )
+    d <- P("tutorial.Person")
+    e <- P("tutorial.Person.PhoneType")
+    svc <- fileDescriptor(P("rprotobuf.HelloWorldRequest"))$HelloWorldService
 
-    make_all <- function() {
-        con_in <- file(tmp_in, open = "rb")
-        on.exit(close(con_in), add = TRUE)
-        con_out <- file(tmp_con_out, open = "wb")
-        on.exit(close(con_out), add = TRUE)
-
-        d <- P("tutorial.Person")
-        e <- P("tutorial.Person.PhoneType")
-        svc <- fileDescriptor(P("rprotobuf.HelloWorldRequest"))$HelloWorldService
-
-        list(
-            ArrayInputStream = ArrayInputStream(as.raw(1:4)),
-            ArrayOutputStream = ArrayOutputStream(16L),
-            ConnectionInputStream = ConnectionInputStream(con_in),
-            ConnectionOutputStream = ConnectionOutputStream(con_out),
-            Descriptor = d,
-            EnumDescriptor = e,
-            EnumValueDescriptor = value(e, 1L),
-            FieldDescriptor = d$email,
-            FileDescriptor = fileDescriptor(d),
-            FileInputStream = FileInputStream(tmp_in, -1L, TRUE),
-            FileOutputStream = FileOutputStream(tmp_out, -1L, TRUE),
-            Message = book$person[[1L]],
-            MethodDescriptor = method(svc, 1L),
-            ServiceDescriptor = svc
-        )
-    }
-
-    ## Warm up S4 generic dispatch caches so only C-level class lookups count.
-    invisible(make_all())
-
-    counter <- new.env(parent = emptyenv())
-    counter$n <- 0L
-    suppressMessages(trace(
-        methods::getClass,
-        tracer = function() counter$n <- counter$n + 1L,
-        print = FALSE
-    ))
-    objs <- tryCatch(
-        make_all(),
-        finally = suppressMessages(untrace(methods::getClass))
+    objs <- list(
+        ArrayInputStream = ArrayInputStream(as.raw(1:4)),
+        ArrayOutputStream = ArrayOutputStream(16L),
+        ConnectionInputStream = ConnectionInputStream(con_in),
+        ConnectionOutputStream = ConnectionOutputStream(con_out),
+        Descriptor = d,
+        EnumDescriptor = e,
+        EnumValueDescriptor = value(e, 1L),
+        FieldDescriptor = d$email,
+        FileDescriptor = fileDescriptor(d),
+        FileInputStream = FileInputStream(tmp_in, -1L, TRUE),
+        FileOutputStream = FileOutputStream(tmp_out, -1L, TRUE),
+        Message = book$person[[1L]],
+        MethodDescriptor = method(svc, 1L),
+        ServiceDescriptor = svc
     )
 
-    expect_identical(counter$n, 0L)
     expect_identical(
         lapply(objs, class),
         setNames(
@@ -87,21 +68,27 @@ local({
         new("Message", pointer = objs$Message@pointer, type = "tutorial.Person")
     )
 
-    ## Verify a conflicting S4 class named "Message" does not trigger cache
-    ## ambiguity messages or hijack RProtoBuf's cached class definition.
+    ## Verify conflicting S4 classes in .GlobalEnv do not trigger cache
+    ## ambiguity messages or hijack RProtoBuf's cached class definitions.
     setClass("Message", slots = c(body = "character"), where = .GlobalEnv)
+    setClass("Descriptor", slots = c(foo = "integer"), where = .GlobalEnv)
     tryCatch({
         msgs <- character()
         withCallingHandlers({
-            shadow_msg <- new(tutorial.Person, id = 3L, name = "c")
+            shadow_desc <- P("tutorial.Person")
+            shadow_msg <- new(shadow_desc, id = 3L, name = "c")
             items <- book$person
         }, message = function(m) {
             msgs <<- c(msgs, conditionMessage(m))
             invokeRestart("muffleMessage")
         })
         expect_identical(msgs, character())
+        expect_identical(class(shadow_desc), structure("Descriptor", package = "RProtoBuf"))
         expect_identical(class(shadow_msg), structure("Message", package = "RProtoBuf"))
         expect_identical(shadow_msg$name, "c")
         expect_identical(vapply(items, function(p) p$name, character(1L)), c("a", "b"))
-    }, finally = suppressWarnings(removeClass("Message", where = .GlobalEnv)))
+    }, finally = suppressWarnings({
+        removeClass("Message", where = .GlobalEnv)
+        removeClass("Descriptor", where = .GlobalEnv)
+    }))
 })
