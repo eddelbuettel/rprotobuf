@@ -151,7 +151,7 @@ enum class S4Class {
 /* in rprotobuf.cpp */
 SEXP new_s4_object(S4Class);
 RcppExport SEXP init_s4_class_cache(SEXP);
-RcppExport void release_s4_class_cache(void);
+extern "C" void release_s4_class_cache(void);
 GPB::Message* PROTOTYPE(const GPB::Descriptor*);
 GPB::Message* CLONE(const GPB::Message*);
 RcppExport SEXP do_dollar_Descriptor(SEXP, SEXP);

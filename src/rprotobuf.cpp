@@ -33,7 +33,7 @@ SEXP get_s4_class(S4Class cls) {
 
 }  // namespace
 
-RcppExport void release_s4_class_cache(void) {
+extern "C" void release_s4_class_cache(void) {
     for (size_t i = 0; i < kNumS4Classes; i++) {
         if (s4_class_defs[i]) {
             R_ReleaseObject(s4_class_defs[i]);
