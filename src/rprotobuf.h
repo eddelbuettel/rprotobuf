@@ -125,7 +125,6 @@ RCPP_ENUM_TRAITS(GPB::FieldDescriptor::Type)
 
 namespace rprotobuf {
 
-// Keep sorted in ASCII order to match sort(..., method = "radix") in .initS4ClassCache().
 #define RPB_S4_CLASSES(X)      \
     X(ArrayInputStream)        \
     X(ArrayOutputStream)       \

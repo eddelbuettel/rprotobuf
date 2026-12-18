@@ -7,7 +7,7 @@ namespace rprotobuf {
 
 namespace {
 
-const char* const s4_class_names[] = {
+constexpr const char* s4_class_names[] = {
 #define RPB_S4_NAME_ENTRY(NAME) #NAME,
     RPB_S4_CLASSES(RPB_S4_NAME_ENTRY)
 #undef RPB_S4_NAME_ENTRY
@@ -16,6 +16,17 @@ const char* const s4_class_names[] = {
 constexpr size_t kNumS4Classes = static_cast<size_t>(S4Class::Count);
 static_assert(sizeof(s4_class_names) / sizeof(s4_class_names[0]) == kNumS4Classes,
               "s4_class_names must match S4Class enum");
+
+constexpr bool s4_class_names_are_sorted() {
+    for (size_t i = 1; i < kNumS4Classes; i++) {
+        if (!(std::string_view(s4_class_names[i - 1]) < std::string_view(s4_class_names[i]))) {
+            return false;
+        }
+    }
+    return true;
+}
+static_assert(s4_class_names_are_sorted(),
+              "RPB_S4_CLASSES must be strictly sorted in ASCII order");
 
 SEXP s4_class_defs[kNumS4Classes] = {};
 
