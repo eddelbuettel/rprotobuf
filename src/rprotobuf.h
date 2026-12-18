@@ -125,21 +125,22 @@ RCPP_ENUM_TRAITS(GPB::FieldDescriptor::Type)
 
 namespace rprotobuf {
 
+// Keep sorted in ASCII order to match sort(..., method = "radix") in .initS4ClassCache().
 #define RPB_S4_CLASSES(X)      \
-    X(EnumValueDescriptor)     \
-    X(Descriptor)              \
-    X(FileDescriptor)          \
-    X(FieldDescriptor)         \
-    X(ServiceDescriptor)       \
-    X(MethodDescriptor)        \
-    X(EnumDescriptor)          \
-    X(Message)                 \
-    X(ArrayOutputStream)       \
     X(ArrayInputStream)        \
-    X(FileInputStream)         \
+    X(ArrayOutputStream)       \
     X(ConnectionInputStream)   \
+    X(ConnectionOutputStream)  \
+    X(Descriptor)              \
+    X(EnumDescriptor)          \
+    X(EnumValueDescriptor)     \
+    X(FieldDescriptor)         \
+    X(FileDescriptor)          \
+    X(FileInputStream)         \
     X(FileOutputStream)        \
-    X(ConnectionOutputStream)
+    X(Message)                 \
+    X(MethodDescriptor)        \
+    X(ServiceDescriptor)
 
 enum class S4Class {
 #define RPB_S4_ENUM_ENTRY(NAME) NAME,

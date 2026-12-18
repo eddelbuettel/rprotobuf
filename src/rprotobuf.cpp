@@ -32,37 +32,30 @@ extern "C" void release_s4_class_cache(void) {
 
 RcppExport SEXP init_s4_class_cache(SEXP defs) {
     BEGIN_RCPP
-    if (!Rf_isNewList(defs)) {
-        Rcpp::stop("expected a named list of S4 class definitions");
+    if (!Rf_isNewList(defs) || static_cast<size_t>(Rf_length(defs)) != kNumS4Classes) {
+        Rcpp::stop("expected a list of %d S4 class definitions", static_cast<int>(kNumS4Classes));
     }
     SEXP names = Rf_getAttrib(defs, R_NamesSymbol);
-    R_xlen_t n = Rf_xlength(defs);
-    if (!Rf_isString(names) || Rf_xlength(names) != n) {
-        Rcpp::stop("expected a named list of S4 class definitions");
-    }
-    SEXP resolved[kNumS4Classes] = {};
-    for (R_xlen_t j = 0; j < n; j++) {
-        const char* name = CHAR(STRING_ELT(names, j));
-        for (size_t i = 0; i < kNumS4Classes; i++) {
-            if (strcmp(name, s4_class_names[i]) == 0) {
-                SEXP def = VECTOR_ELT(defs, j);
-                if (def == R_NilValue || !Rf_isS4(def)) {
-                    Rcpp::stop("invalid S4 class definition for '%s'", s4_class_names[i]);
-                }
-                resolved[i] = def;
-                break;
-            }
-        }
+    if (!Rf_isString(names) || static_cast<size_t>(Rf_length(names)) != kNumS4Classes) {
+        Rcpp::stop("expected a named list of %d S4 class definitions",
+                   static_cast<int>(kNumS4Classes));
     }
     for (size_t i = 0; i < kNumS4Classes; i++) {
-        if (!resolved[i]) {
-            Rcpp::stop("missing S4 class definition for '%s'", s4_class_names[i]);
+        const char* name = CHAR(STRING_ELT(names, i));
+        if (strcmp(name, s4_class_names[i]) != 0) {
+            Rcpp::stop("unexpected S4 class name at index %d: '%s' (expected '%s')",
+                       static_cast<int>(i), name, s4_class_names[i]);
+        }
+        SEXP def = VECTOR_ELT(defs, i);
+        if (def == R_NilValue || !Rf_isS4(def)) {
+            Rcpp::stop("invalid S4 class definition for '%s'", s4_class_names[i]);
         }
     }
     release_s4_class_cache();
     for (size_t i = 0; i < kNumS4Classes; i++) {
-        R_PreserveObject(resolved[i]);
-        s4_class_defs[i] = resolved[i];
+        SEXP def = VECTOR_ELT(defs, i);
+        R_PreserveObject(def);
+        s4_class_defs[i] = def;
     }
     return R_NilValue;
     END_RCPP
