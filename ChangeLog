@@ -1,5 +1,23 @@
 2026-12-17  Michael Chirico  <chiricom@google.com>
 
+	* R/zzz.R (.initS4ClassCache, .onLoad): Cache all RProtoBuf S4 class
+	definitions from the package namespace on load
+	* src/rprotobuf.h (S4Class, new_s4_object, init_s4_class_cache,
+	release_s4_class_cache): Declare S4 class cache API and remove
+	NEW_S4_OBJECT macro
+	* src/rprotobuf.cpp: Store cached S4 class definitions with internal
+	linkage and release preserved definitions on unload
+	* src/S4_classes.h: Instantiate all S4 wrapper classes via
+	new_s4_object()
+	* src/streams.cpp: Instantiate file and connection stream S4 classes
+	via new_s4_object()
+	* src/init.c: Register init_s4_class_cache and call
+	release_s4_class_cache() in R_unload_RProtoBuf()
+	* inst/tinytest/test_s4_cache.R: Test S4 class caching across all
+	concrete RProtoBuf S4 classes and class-name collision resistance
+
+2026-12-17  Michael Chirico  <chiricom@google.com>
+
 	* src/S4_classes.h: Remove redundant copy constructors and copy
 	assignment operators, delegating to Rcpp::S4 instead
 	* src/wrapper_Descriptor.cpp (readMessageFromConnection): Return

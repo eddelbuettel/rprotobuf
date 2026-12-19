@@ -29,7 +29,8 @@ class ZeroCopyOutputStreamWrapper;
 
 class S4_EnumValueDescriptor : public Rcpp::S4 {
    public:
-    S4_EnumValueDescriptor(const GPB::EnumValueDescriptor* d) : S4("EnumValueDescriptor") {
+    S4_EnumValueDescriptor(const GPB::EnumValueDescriptor* d)
+        : S4(Rcpp::Shield<SEXP>(new_s4_object(S4Class::EnumValueDescriptor))) {
         slot("pointer") = Rcpp::XPtr<GPB::EnumValueDescriptor>(
             const_cast<GPB::EnumValueDescriptor*>(d), false);
         if (d) {
@@ -44,7 +45,8 @@ class S4_EnumValueDescriptor : public Rcpp::S4 {
 
 class S4_Descriptor : public Rcpp::S4 {
    public:
-    S4_Descriptor(const GPB::Descriptor* d) : S4("Descriptor") {
+    S4_Descriptor(const GPB::Descriptor* d)
+        : S4(Rcpp::Shield<SEXP>(new_s4_object(S4Class::Descriptor))) {
         slot("pointer") = Rcpp::XPtr<GPB::Descriptor>(const_cast<GPB::Descriptor*>(d), false);
         if (!d) {
             slot("type") = Rcpp::StringVector(0);
@@ -56,7 +58,8 @@ class S4_Descriptor : public Rcpp::S4 {
 
 class S4_FileDescriptor : public Rcpp::S4 {
    public:
-    S4_FileDescriptor(const GPB::FileDescriptor* d) : S4("FileDescriptor") {
+    S4_FileDescriptor(const GPB::FileDescriptor* d)
+        : S4(Rcpp::Shield<SEXP>(new_s4_object(S4Class::FileDescriptor))) {
         slot("pointer") =
             Rcpp::XPtr<GPB::FileDescriptor>(const_cast<GPB::FileDescriptor*>(d), false);
         if (!d) {
@@ -71,7 +74,8 @@ class S4_FileDescriptor : public Rcpp::S4 {
 
 class S4_FieldDescriptor : public Rcpp::S4 {
    public:
-    S4_FieldDescriptor(const GPB::FieldDescriptor* d) : S4("FieldDescriptor") {
+    S4_FieldDescriptor(const GPB::FieldDescriptor* d)
+        : S4(Rcpp::Shield<SEXP>(new_s4_object(S4Class::FieldDescriptor))) {
         slot("pointer") =
             Rcpp::XPtr<GPB::FieldDescriptor>(const_cast<GPB::FieldDescriptor*>(d), false);
         slot("name") = d->name();
@@ -82,7 +86,8 @@ class S4_FieldDescriptor : public Rcpp::S4 {
 
 class S4_ServiceDescriptor : public Rcpp::S4 {
    public:
-    S4_ServiceDescriptor(const GPB::ServiceDescriptor* d) : S4("ServiceDescriptor") {
+    S4_ServiceDescriptor(const GPB::ServiceDescriptor* d)
+        : S4(Rcpp::Shield<SEXP>(new_s4_object(S4Class::ServiceDescriptor))) {
         slot("pointer") =
             Rcpp::XPtr<GPB::ServiceDescriptor>(const_cast<GPB::ServiceDescriptor*>(d), false);
     }
@@ -90,7 +95,8 @@ class S4_ServiceDescriptor : public Rcpp::S4 {
 
 class S4_MethodDescriptor : public Rcpp::S4 {
    public:
-    S4_MethodDescriptor(const GPB::MethodDescriptor* d) : S4("MethodDescriptor") {
+    S4_MethodDescriptor(const GPB::MethodDescriptor* d)
+        : S4(Rcpp::Shield<SEXP>(new_s4_object(S4Class::MethodDescriptor))) {
         slot("pointer") =
             Rcpp::XPtr<GPB::MethodDescriptor>(const_cast<GPB::MethodDescriptor*>(d), false);
     }
@@ -98,7 +104,8 @@ class S4_MethodDescriptor : public Rcpp::S4 {
 
 class S4_EnumDescriptor : public Rcpp::S4 {
    public:
-    S4_EnumDescriptor(const GPB::EnumDescriptor* d) : S4("EnumDescriptor") {
+    S4_EnumDescriptor(const GPB::EnumDescriptor* d)
+        : S4(Rcpp::Shield<SEXP>(new_s4_object(S4Class::EnumDescriptor))) {
         slot("pointer") =
             Rcpp::XPtr<GPB::EnumDescriptor>(const_cast<GPB::EnumDescriptor*>(d), false);
         slot("type") = Rcpp::StringVector(0);
@@ -118,7 +125,8 @@ class S4_EnumDescriptor : public Rcpp::S4 {
 
 class S4_Message : public Rcpp::S4 {
    public:
-    S4_Message(const GPB::Message* d) : S4("Message") {
+    S4_Message(const GPB::Message* d)
+        : S4(Rcpp::Shield<SEXP>(new_s4_object(S4Class::Message))) {
         slot("pointer") = Rcpp::XPtr<GPB::Message>(const_cast<GPB::Message*>(d), true);
         slot("type") = d->GetDescriptor()->full_name();
     }
@@ -127,7 +135,8 @@ class S4_Message : public Rcpp::S4 {
 class S4_ArrayOutputStream : public Rcpp::S4 {
 
    public:
-    S4_ArrayOutputStream(int size, int block_size) : S4("ArrayOutputStream") {
+    S4_ArrayOutputStream(int size, int block_size)
+        : S4(Rcpp::Shield<SEXP>(new_s4_object(S4Class::ArrayOutputStream))) {
 
         Rcpp::RawVector payload(size);
         GPB::io::ArrayOutputStream* stream =
@@ -141,7 +150,8 @@ class S4_ArrayOutputStream : public Rcpp::S4 {
 
 class S4_ArrayInputStream : public Rcpp::S4 {
    public:
-    S4_ArrayInputStream(Rcpp::RawVector payload, int block_size) : S4("ArrayInputStream") {
+    S4_ArrayInputStream(Rcpp::RawVector payload, int block_size)
+        : S4(Rcpp::Shield<SEXP>(new_s4_object(S4Class::ArrayInputStream))) {
         GPB::io::ArrayInputStream* stream =
             new GPB::io::ArrayInputStream(payload.begin(), payload.size(), block_size);
         Rcpp::XPtr<ZeroCopyInputStreamWrapper> wrapper(

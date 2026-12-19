@@ -123,13 +123,35 @@ RCPP_ENUM_TRAITS(GPB::FieldDescriptor::Type)
 
 #define XPP R_ExternalPtrAddr
 
-#define NEW_S4_OBJECT(CLAZZ)                          \
-    SEXP oo = PROTECT(NEW_OBJECT(MAKE_CLASS(CLAZZ))); \
-    if (!Rf_inherits(oo, CLAZZ)) Rcpp::stop(CLAZZ);
-
 namespace rprotobuf {
 
+#define RPB_S4_CLASSES(X)      \
+    X(ArrayInputStream)        \
+    X(ArrayOutputStream)       \
+    X(ConnectionInputStream)   \
+    X(ConnectionOutputStream)  \
+    X(Descriptor)              \
+    X(EnumDescriptor)          \
+    X(EnumValueDescriptor)     \
+    X(FieldDescriptor)         \
+    X(FileDescriptor)          \
+    X(FileInputStream)         \
+    X(FileOutputStream)        \
+    X(Message)                 \
+    X(MethodDescriptor)        \
+    X(ServiceDescriptor)
+
+enum class S4Class {
+#define RPB_S4_ENUM_ENTRY(NAME) NAME,
+    RPB_S4_CLASSES(RPB_S4_ENUM_ENTRY)
+#undef RPB_S4_ENUM_ENTRY
+    Count
+};
+
 /* in rprotobuf.cpp */
+SEXP new_s4_object(S4Class);
+RcppExport SEXP init_s4_class_cache(SEXP);
+extern "C" void release_s4_class_cache(void);
 GPB::Message* PROTOTYPE(const GPB::Descriptor*);
 GPB::Message* CLONE(const GPB::Message*);
 RcppExport SEXP do_dollar_Descriptor(SEXP, SEXP);

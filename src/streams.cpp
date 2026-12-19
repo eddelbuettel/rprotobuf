@@ -15,7 +15,7 @@ void ZeroCopyOutputStreamWrapper_finalizer(SEXP xp) {
 // {{{ FileInputStream
 SEXP FileInputStream_new(SEXP filename, SEXP block_size, SEXP close_on_delete) {
     BEGIN_RCPP
-    NEW_S4_OBJECT("FileInputStream");
+    SEXP oo = PROTECT(new_s4_object(S4Class::FileInputStream));
     int fd = open(CHAR(STRING_ELT(filename, 0)), O_RDONLY | O_BINARY);
 
     GPB::io::FileInputStream* stream = new GPB::io::FileInputStream(fd, INTEGER(block_size)[0]);
@@ -55,7 +55,7 @@ SEXP FileInputStream_Close(SEXP xp) {
 // {{{ ConnectionInputStream
 SEXP ConnectionInputStream_new(SEXP con, SEXP was_open) {
     BEGIN_RCPP
-    NEW_S4_OBJECT("ConnectionInputStream");
+    SEXP oo = PROTECT(new_s4_object(S4Class::ConnectionInputStream));
     ConnectionInputStream* stream = new ConnectionInputStream(con, (bool)LOGICAL(was_open)[0]);
     ZeroCopyInputStreamWrapper* wrapper = new ZeroCopyInputStreamWrapper(stream);
     SEXP ptr = PROTECT(R_MakeExternalPtr((void*)wrapper, R_NilValue, con));
@@ -106,7 +106,7 @@ SEXP ZeroCopyOutputStream_BackUp(SEXP xp, SEXP count) {
 // {{{ FileOutputStream
 SEXP FileOutputStream_new(SEXP filename, SEXP block_size, SEXP close_on_delete) {
     BEGIN_RCPP
-    NEW_S4_OBJECT("FileOutputStream");
+    SEXP oo = PROTECT(new_s4_object(S4Class::FileOutputStream));
     int fd = open(CHAR(STRING_ELT(filename, 0)), O_WRONLY | O_CREAT | O_TRUNC | O_BINARY, 0666);
 
     GPB::io::FileOutputStream* stream = new GPB::io::FileOutputStream(fd, INTEGER(block_size)[0]);
@@ -152,7 +152,7 @@ SEXP FileOutputStream_SetCloseOnDelete(SEXP xp, SEXP close) {
 // {{{ ConnectionOutputStream
 SEXP ConnectionOutputStream_new(SEXP con, SEXP was_open) {
     BEGIN_RCPP
-    NEW_S4_OBJECT("ConnectionOutputStream");
+    SEXP oo = PROTECT(new_s4_object(S4Class::ConnectionOutputStream));
     ConnectionOutputStream* stream = new ConnectionOutputStream(con, (bool)LOGICAL(was_open)[0]);
     ZeroCopyOutputStreamWrapper* wrapper = new ZeroCopyOutputStreamWrapper(stream);
     /* we keep the R connection protected as long as the
