@@ -635,8 +635,10 @@ void setNonRepeatedMessageField(GPB::Message* message, const Reflection* ref,
                 if (type != target) {
                     Rcpp::stop("wrong message type");
                 }
+                std::unique_ptr<GPB::Message> converted =
+                    convertMessageForDescriptor(field_desc->message_type(), *mess, "copy");
                 GPB::Message* m = ref->MutableMessage(message, field_desc);
-                m->CopyFrom(*mess);
+                m->CopyFrom(converted ? *converted : *mess);
             } else {
                 Rcpp::stop("type mismatch, expecting a 'Message' object");
             }
@@ -702,6 +704,19 @@ void setRepeatedMessageField(GPB::Message* message, const Reflection* ref,
        values are ok before doing anything, othewise this could leed
        to modify a few values and then fail which is not good */
     CHECK_repeated_vals(field_desc, value, value_size);
+
+    /* Pre-convert any cross-pool messages before mutating `message` */
+    std::unique_ptr<GPB::Message> converted_single;
+    std::vector<std::unique_ptr<GPB::Message>> converted_list;
+    if (field_desc->type() == TYPE_MESSAGE || field_desc->type() == TYPE_GROUP) {
+        const GPB::Descriptor* target_desc = field_desc->message_type();
+        if (TYPEOF(value) == S4SXP) {
+            GPB::Message* mess = GET_MESSAGE_POINTER_FROM_S4(value);
+            converted_single = convertMessageForDescriptor(target_desc, *mess, "copy");
+        } else if (TYPEOF(value) == VECSXP) {
+            converted_list = convertMessageListForDescriptor(target_desc, value, value_size, "copy");
+        }
+    }
 
     /* Remove some items if there are too many. */
     if (field_size > value_size) {
@@ -1022,16 +1037,17 @@ void setRepeatedMessageField(GPB::Message* message, const Reflection* ref,
             if (TYPEOF(value) == S4SXP) {
                 /* we know it is a message of the correct type (tested above) */
                 GPB::Message* mess = GET_MESSAGE_POINTER_FROM_S4(value);
+                const GPB::Message& src = converted_single ? *converted_single : *mess;
 
                 if (field_size == 1) {
                     /* FIXME: we should not __copy__ the message */
-                    ref->MutableRepeatedMessage(message, field_desc, 0)->CopyFrom(*mess);
+                    ref->MutableRepeatedMessage(message, field_desc, 0)->CopyFrom(src);
                 } else {
                     /* FIXME */
                     ref->ClearField(message, field_desc);
 
                     /* FIXME: we should not __copy__ the message */
-                    ref->AddMessage(message, field_desc)->CopyFrom(*mess);
+                    ref->AddMessage(message, field_desc)->CopyFrom(src);
                 }
             } else if (TYPEOF(value) == VECSXP) {
                 /* in any case, fill the values up to field_size */
@@ -1040,7 +1056,9 @@ void setRepeatedMessageField(GPB::Message* message, const Reflection* ref,
                     GPB::Message* mess = GET_MESSAGE_POINTER_FROM_S4(VECTOR_ELT(value, i));
                     /* we already know it is of the correct type because of the
                        premptive check above */
-                    ref->MutableRepeatedMessage(message, field_desc, i)->CopyFrom(*mess);
+                    const GPB::Message& src =
+                        (!converted_list.empty() && converted_list[i]) ? *converted_list[i] : *mess;
+                    ref->MutableRepeatedMessage(message, field_desc, i)->CopyFrom(src);
                 }
 
                 /* then add some if needed */
@@ -1049,8 +1067,10 @@ void setRepeatedMessageField(GPB::Message* message, const Reflection* ref,
                         GPB::Message* mess = GET_MESSAGE_POINTER_FROM_S4(VECTOR_ELT(value, i));
                         /* we already know it is of the correct type
                            because of the premptive check above */
-
-                        ref->AddMessage(message, field_desc)->CopyFrom(*mess);
+                        const GPB::Message& src =
+                            (!converted_list.empty() && converted_list[i]) ? *converted_list[i]
+                                                                           : *mess;
+                        ref->AddMessage(message, field_desc)->CopyFrom(src);
                     }
                 }
             } else {

@@ -53,4 +53,104 @@ expect_equal(a$toTextFormat(), "OptionalGroup {\n  a: 3\n}\nrepeated_nested_mess
 expect_equal(a$toDebugString(), a$toString())
 expect_equal(a$toString(debug = FALSE), a$toTextFormat())
 expect_equal(a$toString(debug = TRUE), a$toDebugString())
+
+## Messages created before resetDescriptorPool() belong to a different
+## DescriptorPool incarnation; merge(), submessage assignment, add(), and set()
+## must handle them via wire-format roundtrip instead of aborting in libprotobuf.
+old_nested <- new(protobuf_unittest.TestAllTypes.NestedMessage, bb = 7L)
+old_msg <- new(
+    protobuf_unittest.TestAllTypes,
+    optional_int32 = 11L,
+    optional_nested_message = old_nested
+)
+old_person <- new(tutorial.Person, name = "Alice")
+old_ext_msg <- new(protobuf_unittest.TestAllExtensions)
+old_ext_msg$setExtension(protobuf_unittest.optional_int32_extension, 42L)
+
+resetDescriptorPool()
+unittest.proto.file <- system.file("tinytest", "data", "unittest.proto",
+                                   package = "RProtoBuf")
+readProtoFiles(files = unittest.proto.file)
+
+new_nested <- new(protobuf_unittest.TestAllTypes.NestedMessage, bb = 9L)
+new_msg <- new(protobuf_unittest.TestAllTypes, optional_string = "fresh")
+
+expect_false(identical(old_msg$descriptor()@pointer, new_msg$descriptor()@pointer))
+expect_false(identical(old_nested$descriptor()@pointer, new_nested$descriptor()@pointer))
+
+merged_old_first <- merge(old_msg, new_msg)
+expect_equal(merged_old_first$optional_int32, 11L)
+expect_equal(merged_old_first$optional_string, "fresh")
+expect_equal(merged_old_first$optional_nested_message$bb, 7L)
+
+merged_new_first <- merge(new_msg, old_msg)
+expect_equal(merged_new_first$optional_int32, 11L)
+expect_equal(merged_new_first$optional_string, "fresh")
+expect_equal(merged_new_first$optional_nested_message$bb, 7L)
+
+## Uninitialized proto2 messages (missing required fields) must roundtrip cleanly.
+new_person <- new(tutorial.Person, email = "alice@example.com")
+merged_person <- merge(new_person, old_person)
+expect_equal(merged_person$name, "Alice")
+expect_equal(merged_person$email, "alice@example.com")
+expect_false(merged_person$isInitialized())
+
+new_msg$optional_nested_message <- old_nested
+expect_equal(new_msg$optional_nested_message$bb, 7L)
+
+new_msg$repeated_nested_message <- old_nested
+expect_equal(length(new_msg$repeated_nested_message), 1L)
+expect_equal(new_msg$repeated_nested_message[[1L]]$bb, 7L)
+
+old_nested2 <- new(old_nested$descriptor(), bb = 8L)
+new_msg$repeated_nested_message <- old_nested2
+expect_equal(length(new_msg$repeated_nested_message), 1L)
+expect_equal(new_msg$repeated_nested_message[[1L]]$bb, 8L)
+
+## Exercise both overwrite (i = 0) and append (i = 2) with cross-pool elements.
+new_msg$repeated_nested_message <- list(old_nested, new_nested, old_nested2)
+expect_equal(length(new_msg$repeated_nested_message), 3L)
+expect_equal(new_msg$repeated_nested_message[[1L]]$bb, 7L)
+expect_equal(new_msg$repeated_nested_message[[2L]]$bb, 9L)
+expect_equal(new_msg$repeated_nested_message[[3L]]$bb, 8L)
+
+new_msg$add("repeated_nested_message", old_nested)
+new_msg$add("repeated_nested_message", list(old_nested2))
+expect_equal(length(new_msg$repeated_nested_message), 5L)
+expect_equal(new_msg$repeated_nested_message[[4L]]$bb, 7L)
+expect_equal(new_msg$repeated_nested_message[[5L]]$bb, 8L)
+
+set(new_msg, "repeated_nested_message", 1L, old_nested2)
+expect_equal(new_msg$repeated_nested_message[[1L]]$bb, 8L)
+
+ext_msg <- new(protobuf_unittest.TestAllExtensions)
+ext_msg$setExtension(protobuf_unittest.optional_nested_message_extension, old_nested)
+expect_equal(
+    ext_msg$getExtension(protobuf_unittest.optional_nested_message_extension)$bb,
+    7L
+)
+ext_msg$setExtension(
+    protobuf_unittest.repeated_nested_message_extension,
+    list(old_nested, old_nested2)
+)
+expect_equal(
+    length(ext_msg$getExtension(protobuf_unittest.repeated_nested_message_extension)),
+    2L
+)
+merged_ext <- merge(ext_msg, old_ext_msg)
+expect_equal(
+    merged_ext$getExtension(protobuf_unittest.optional_int32_extension),
+    42L
+)
+expect_equal(
+    merged_ext$getExtension(protobuf_unittest.optional_nested_message_extension)$bb,
+    7L
+)
+
+expect_error(merge(old_msg, new_nested))
+expect_error(new_msg$optional_nested_message <- old_msg)
+expect_error(
+    .Call(RProtoBuf:::Message__merge, old_msg@pointer, new_nested@pointer),
+    "wrong message type"
+)
 #}

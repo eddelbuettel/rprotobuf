@@ -705,10 +705,10 @@ RPB_FUNCTION_VOID_4(METHOD(swap), Rcpp::XPtr<GPB::Message> message, SEXP field,
  */
 RPB_FUNCTION_2(S4_Message, METHOD(merge), Rcpp::XPtr<GPB::Message> m1,
                Rcpp::XPtr<GPB::Message> m2) {
-    GPB::Message* merged = m1->New();
+    std::unique_ptr<GPB::Message> merged(m1->New());
     merged->MergeFrom(*m1);
-    merged->MergeFrom(*m2);
-    return S4_Message(merged);
+    mergeMessage(merged.get(), *m2);
+    return S4_Message(merged.release());
 }
 
 /**
@@ -916,12 +916,16 @@ RPB_FUNCTION_VOID_3(METHOD(add_values), Rcpp::XPtr<GPB::Message> message, SEXP f
             case TYPE_MESSAGE:
             case TYPE_GROUP: {
                 if (TYPEOF(values) == VECSXP) {
+                    std::vector<std::unique_ptr<GPB::Message>> converted =
+                        convertMessageListForDescriptor(field_desc->message_type(), values,
+                                                        value_size, "copy");
                     for (int i = 0; i < value_size; i++) {
                         GPB::Message* mess = GET_MESSAGE_POINTER_FROM_S4(VECTOR_ELT(values, i));
                         /* we already know it is of the correct
                            type because of premptive check above */
-
-                        ref->AddMessage(message, field_desc)->CopyFrom(*mess);
+                        const GPB::Message& src =
+                            (!converted.empty() && converted[i]) ? *converted[i] : *mess;
+                        ref->AddMessage(message, field_desc)->CopyFrom(src);
                     }
                 } else {
                     Rcpp::stop("type mismatch, expecting a list of 'Message' objects");
@@ -1171,10 +1175,17 @@ RPB_FUNCTION_VOID_4(METHOD(set_field_values), Rcpp::XPtr<GPB::Message> message, 
         case TYPE_MESSAGE:
         case TYPE_GROUP: {
             CHECK_messages(field_desc, values);
+            if (Rf_xlength(values) != n) {
+                Rcpp::stop("index and values must have the same length");
+            }
+            std::vector<std::unique_ptr<GPB::Message>> converted =
+                convertMessageListForDescriptor(field_desc->message_type(), values, n, "copy");
             Rcpp::List vals(values);
             for (int i = 0; i < n; i++) {
                 GPB::Message* mess = GET_MESSAGE_POINTER_FROM_S4(vals[i]);
-                ref->MutableRepeatedMessage(message, field_desc, i)->CopyFrom(*mess);
+                const GPB::Message& src =
+                    (!converted.empty() && converted[i]) ? *converted[i] : *mess;
+                ref->MutableRepeatedMessage(message, field_desc, i)->CopyFrom(src);
             }
             break;
         }
