@@ -21,7 +21,7 @@ setMethod( "set", "Message", function(object, field, index, values ){
 	}
 
 	fsize <- size( object, field )
-	if( any( index > fsize ) || any( index < 1) ){
+	if( anyNA( index ) || any( index > fsize ) || any( index < 1 ) ){
 		stop( sprintf( "index should only contain values between 1 and %d", fsize )  )
 	}
 
@@ -40,7 +40,7 @@ setMethod( "fetch", "Message", function(object, field, index ){
 		stop( "index should be numbers" )
 	}
 	fsize <- size( object, field )
-	if( any( index > fsize ) || any( index < 1) ){
+	if( anyNA( index ) || any( index > fsize ) || any( index < 1 ) ){
 		stop( sprintf( "index should only contain values between 1 and %d", fsize )  )
 	}
 	.Call( Message__get_field_values, object@pointer, field, index - 1L  )

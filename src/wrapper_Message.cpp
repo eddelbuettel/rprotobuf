@@ -991,7 +991,14 @@ RPB_FUNCTION_3(SEXP, METHOD(get_field_values), Rcpp::XPtr<GPB::Message> message,
         Rcpp_error("fetch can only be used on repeated fields");
     }
 
+    const GPB::Reflection* ref = message->GetReflection();
     int n = index.size();
+    int field_size = ref->FieldSize(*message, field_desc);
+    for (int i = 0; i < n; i++) {
+        if (index[i] < 0 || index[i] >= field_size) {
+            Rcpp::stop("index out of bounds");
+        }
+    }
     switch (field_desc->type()) {
         case TYPE_INT32:
         case TYPE_SINT32:
@@ -1021,12 +1028,11 @@ RPB_FUNCTION_3(SEXP, METHOD(get_field_values), Rcpp::XPtr<GPB::Message> message,
         case TYPE_BOOL: {
             Rcpp::LogicalVector res(n);
             for (int i = 0; i < n; i++) {
-                res[i] = MESSAGE_GET_REPEATED_DOUBLE(message, field_desc, index[i]);
+                res[i] = ref->GetRepeatedBool(*message, field_desc, index[i]);
             }
             return res;
         }
         case TYPE_STRING: {
-            const GPB::Reflection* ref = message->GetReflection();
             Rcpp::CharacterVector res(n);
             for (int i = 0; i < n; i++) {
                 res[i] = ref->GetRepeatedString(*message, field_desc, index[i]);
@@ -1034,7 +1040,6 @@ RPB_FUNCTION_3(SEXP, METHOD(get_field_values), Rcpp::XPtr<GPB::Message> message,
             return res;
         }
         case TYPE_BYTES: {
-            const GPB::Reflection* ref = message->GetReflection();
             Rcpp::List res(n);
             for (int i = 0; i < n; i++) {
                 std::string s = ref->GetRepeatedString(*message, field_desc, index[i]);
@@ -1044,7 +1049,6 @@ RPB_FUNCTION_3(SEXP, METHOD(get_field_values), Rcpp::XPtr<GPB::Message> message,
         }
         case TYPE_MESSAGE:
         case TYPE_GROUP: {
-            const GPB::Reflection* ref = message->GetReflection();
             Rcpp::List res(n);
             for (int i = 0; i < n; i++) {
                 res[i] = S4_Message(CLONE(&ref->GetRepeatedMessage(*message, field_desc, index[i])));
@@ -1074,8 +1078,18 @@ RPB_FUNCTION_VOID_4(METHOD(set_field_values), Rcpp::XPtr<GPB::Message> message, 
 
     const GPB::Reflection* ref = message->GetReflection();
 
-    /* we know here that LENGTH(index) == LENGTH(values) */
     int n = index.size();
+    int field_size = ref->FieldSize(*message, field_desc);
+    for (int i = 0; i < n; i++) {
+        if (index[i] < 0 || index[i] >= field_size) {
+            Rcpp::stop("index out of bounds");
+        }
+    }
+    if (!(field_desc->type() == TYPE_BYTES && TYPEOF(values) == RAWSXP && n == 1)) {
+        if (Rf_xlength(values) != n) {
+            Rcpp::stop("index and values must have the same length");
+        }
+    }
     switch (field_desc->type()) {
         case TYPE_INT32:
         case TYPE_SINT32:
@@ -1096,8 +1110,7 @@ RPB_FUNCTION_VOID_4(METHOD(set_field_values), Rcpp::XPtr<GPB::Message> message, 
         case TYPE_UINT32:
         case TYPE_FIXED32: {
             for (int i = 0; i < n; i++) {
-                ref->SetRepeatedUInt32(message, field_desc, GET_int(index, i),
-                                       GET_uint32(values, i));
+                ref->SetRepeatedUInt32(message, field_desc, index[i], GET_uint32(values, i));
             }
             break;
         }
@@ -1127,16 +1140,33 @@ RPB_FUNCTION_VOID_4(METHOD(set_field_values), Rcpp::XPtr<GPB::Message> message, 
             break;
         }
         case TYPE_STRING: {
-
+            if (TYPEOF(values) != STRSXP) {
+                Rcpp::stop("Cannot convert to string");
+            }
             for (int i = 0; i < n; i++) {
                 ref->SetRepeatedString(message, field_desc, index[i], GET_stdstring(values, i));
             }
             break;
         }
         case TYPE_BYTES: {
-
-            for (int i = 0; i < n; i++) {
-                ref->SetRepeatedString(message, field_desc, index[i], GET_bytes(values, i));
+            if (TYPEOF(values) == RAWSXP) {
+                if (n > 1) {
+                    Rcpp::stop("cannot cast SEXP to bytes");
+                }
+                if (n == 1) {
+                    ref->SetRepeatedString(message, field_desc, index[0], GET_bytes(values, 0));
+                }
+            } else if (TYPEOF(values) == VECSXP) {
+                for (int i = 0; i < n; i++) {
+                    if (TYPEOF(VECTOR_ELT(values, i)) != RAWSXP) {
+                        Rcpp::stop("cannot cast SEXP to bytes");
+                    }
+                }
+                for (int i = 0; i < n; i++) {
+                    ref->SetRepeatedString(message, field_desc, index[i], GET_bytes(values, i));
+                }
+            } else {
+                Rcpp::stop("cannot cast SEXP to bytes");
             }
             break;
         }
@@ -1152,7 +1182,7 @@ RPB_FUNCTION_VOID_4(METHOD(set_field_values), Rcpp::XPtr<GPB::Message> message, 
                 case RAWSXP: {
                     for (int i = 0; i < n; i++) {
                         int val = GET_int(values, i);
-                        ref->SetRepeatedEnum(message, field_desc, i,
+                        ref->SetRepeatedEnum(message, field_desc, index[i],
                                              enum_desc->FindValueByNumber(val));
                     }
                     break;
@@ -1163,7 +1193,7 @@ RPB_FUNCTION_VOID_4(METHOD(set_field_values), Rcpp::XPtr<GPB::Message> message, 
                     for (int i = 0; i < n; i++) {
                         val = vals[i];
                         const GPB::EnumValueDescriptor* evd = enum_desc->FindValueByName(val);
-                        ref->SetRepeatedEnum(message, field_desc, i, evd);
+                        ref->SetRepeatedEnum(message, field_desc, index[i], evd);
                     }
                     break;
                 }
@@ -1175,9 +1205,6 @@ RPB_FUNCTION_VOID_4(METHOD(set_field_values), Rcpp::XPtr<GPB::Message> message, 
         case TYPE_MESSAGE:
         case TYPE_GROUP: {
             CHECK_messages(field_desc, values);
-            if (Rf_xlength(values) != n) {
-                Rcpp::stop("index and values must have the same length");
-            }
             std::vector<std::unique_ptr<GPB::Message>> converted =
                 convertMessageListForDescriptor(field_desc->message_type(), values, n, "copy");
             Rcpp::List vals(values);
@@ -1185,7 +1212,7 @@ RPB_FUNCTION_VOID_4(METHOD(set_field_values), Rcpp::XPtr<GPB::Message> message, 
                 GPB::Message* mess = GET_MESSAGE_POINTER_FROM_S4(vals[i]);
                 const GPB::Message& src =
                     (!converted.empty() && converted[i]) ? *converted[i] : *mess;
-                ref->MutableRepeatedMessage(message, field_desc, i)->CopyFrom(src);
+                ref->MutableRepeatedMessage(message, field_desc, index[i])->CopyFrom(src);
             }
             break;
         }

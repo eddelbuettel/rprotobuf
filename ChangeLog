@@ -1,3 +1,18 @@
+2026-12-30  Randy Lai  <randy.cs.lai@gmail.com>
+
+	* src/wrapper_Message.cpp (Message__set_field_values): Pass index[i]
+	instead of loop index i to SetRepeatedEnum() (both numeric and string
+	branches) and MutableRepeatedMessage(); validate index bounds and
+	values length in C++, validate STRSXP/RAWSXP/VECSXP inputs before
+	mutating, and use index[i] consistently in TYPE_UINT32/TYPE_FIXED32
+	* src/wrapper_Message.cpp (Message__get_field_values): Validate index
+	bounds in C++ and use GetRepeatedBool() for TYPE_BOOL instead of
+	MESSAGE_GET_REPEATED_DOUBLE()
+	* R/set.R (set, fetch): Reject NA/NaN indices cleanly via anyNA()
+	* inst/tinytest/test_set.R: Add tinytest coverage for set() and
+	fetch() across repeated enum, message, group, bool, scalar, string,
+	and bytes fields as well as bounds, length, and cross-pool validation
+
 2026-12-29  Randy Lai  <randy.cs.lai@gmail.com>
 
 	* src/rprotobuf.h (convertMessageForDescriptor,
