@@ -109,6 +109,66 @@ GPB::Message* CLONE(const GPB::Message* origin) {
     return sheep;
 }
 
+std::unique_ptr<GPB::Message> convertMessageForDescriptor(const GPB::Descriptor* dst_desc,
+                                                          const GPB::Message& src,
+                                                          const char* action) {
+    if (dst_desc == src.GetDescriptor()) {
+        return nullptr;
+    }
+    if (dst_desc->full_name() != src.GetDescriptor()->full_name()) {
+        Rcpp::stop("wrong message type ('%s' != '%s')",
+                   std::string(src.GetDescriptor()->full_name()).c_str(),
+                   std::string(dst_desc->full_name()).c_str());
+    }
+    std::string wire;
+    std::unique_ptr<GPB::Message> tmp(PROTOTYPE(dst_desc));
+    if (!tmp) {
+        Rcpp::stop("could not call factory->GetPrototype(desc)->New()");
+    }
+    if (!src.SerializePartialToString(&wire) || !tmp->ParsePartialFromString(wire)) {
+        Rcpp::stop("failed to %s message of type '%s' across descriptor pools", action,
+                   std::string(dst_desc->full_name()).c_str());
+    }
+    return tmp;
+}
+
+std::vector<std::unique_ptr<GPB::Message>> convertMessageListForDescriptor(
+    const GPB::Descriptor* dst_desc, SEXP values, R_xlen_t n, const char* action) {
+    if (TYPEOF(values) != VECSXP) {
+        Rcpp::stop("expecting a list of messages");
+    }
+    if (n < 0 || n > Rf_xlength(values)) {
+        Rcpp::stop("message list length mismatch");
+    }
+    std::vector<std::unique_ptr<GPB::Message>> converted;
+    for (R_xlen_t i = 0; i < n; i++) {
+        GPB::Message* mess = GET_MESSAGE_POINTER_FROM_S4(VECTOR_ELT(values, i));
+        if (mess->GetDescriptor() != dst_desc) {
+            if (converted.empty()) {
+                converted.resize(static_cast<size_t>(n));
+            }
+            converted[static_cast<size_t>(i)] = convertMessageForDescriptor(dst_desc, *mess, action);
+        }
+    }
+    return converted;
+}
+
+void mergeMessage(GPB::Message* dst, const GPB::Message& src) {
+    if (dst == &src) {
+        std::unique_ptr<GPB::Message> tmp(dst->New());
+        tmp->CopyFrom(src);
+        dst->MergeFrom(*tmp);
+        return;
+    }
+    if (dst->GetDescriptor() == src.GetDescriptor()) {
+        dst->MergeFrom(src);
+        return;
+    }
+    std::unique_ptr<GPB::Message> tmp =
+        convertMessageForDescriptor(dst->GetDescriptor(), src, "merge");
+    dst->MergeFrom(*tmp);
+}
+
 /**
  * read a proto file and cache the message definitions it contains
  *

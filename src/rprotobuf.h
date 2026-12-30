@@ -26,8 +26,10 @@
 #include <string.h>  // for strerror
 #include <unistd.h>  // g++-4.7 wants this
 #include <cstdint>
+#include <memory>
 #include <string>    // for string
 #include <string_view>
+#include <vector>
 // O_BINARY does not exist on Unix/Linux, since there is no distinction
 // between text mode and binary mode files there, but if we ever got
 // this code running on Windows this would be needed.
@@ -161,6 +163,12 @@ RcppExport SEXP getExtensionDescriptor(SEXP);
 RcppExport SEXP readProtoFiles_cpp(SEXP, SEXP);
 RcppExport Rboolean isMessage(SEXP, std::string_view);
 RcppExport GPB::FieldDescriptor* getFieldDescriptor(const GPB::Message*, SEXP);
+std::unique_ptr<GPB::Message> convertMessageForDescriptor(const GPB::Descriptor* dst_desc,
+                                                          const GPB::Message& src,
+                                                          const char* action);
+std::vector<std::unique_ptr<GPB::Message>> convertMessageListForDescriptor(
+    const GPB::Descriptor* dst_desc, SEXP values, R_xlen_t n, const char* action);
+void mergeMessage(GPB::Message* dst, const GPB::Message& src);
 
 /* in extractors.cpp */
 RcppExport SEXP getMessageField(SEXP, SEXP);
