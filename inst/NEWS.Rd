@@ -7,6 +7,24 @@
   \itemize{
     \item Regenerate 'configure' under newest 'autoconf' to permit builds on
     systems requiring this, see \ghit{115}
+    \item Use the default \code{DynamicMessageFactory} constructor for
+    DescriptorPoolLookup::message_factory (Randy Lai in \ghpr{120} fixing
+    \ghit{118})
+    \item Validate \code{field_desc->containing_type() ==
+      message->GetDescriptor()} in C++ (Randy Lai in \ghpr{121} fixing
+    \ghit{119})
+    \item Switch to current standard fixed-width types (Michael Chirico in
+    \ghpr{122})
+    \item Remove a very old Rcpp version guard (Michael Chirico in
+    \ghpr{123})
+    \item Rely on defaulted copy operations for S4 wrapper classes (Michael
+    Chirico in \ghpr{126} fixing \ghit{124})
+    \item Cache S4 class definition (Michael Chirico in \ghpr{127} fixing
+    \ghit{125})
+    \item Handle cross-pool message copy and merge via wire format (Randy Lai
+    in \ghpr{129} fixing \ghit{128})
+    \item Fix repeated enum/message indexing and validation in \code{set()}
+    and \code{fetch()} (Randy Lai in \ghpr{131} fixing \ghit{130})
   }
 }
 

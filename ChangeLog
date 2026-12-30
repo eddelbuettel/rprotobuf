@@ -1,3 +1,7 @@
+2026-12-30  Dirk Eddelbuettel  <edd@debian.org>
+
+	* DESCRIPTION (Version, Date): Roll micro version and date
+
 2026-12-30  Randy Lai  <randy.cs.lai@gmail.com>
 
 	* src/wrapper_Message.cpp (Message__set_field_values): Pass index[i]
