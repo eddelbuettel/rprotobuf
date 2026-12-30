@@ -4,39 +4,23 @@
 
 2026-12-30  Randy Lai  <randy.cs.lai@gmail.com>
 
-	* src/wrapper_Message.cpp (Message__set_field_values): Pass index[i]
-	instead of loop index i to SetRepeatedEnum() (both numeric and string
-	branches) and MutableRepeatedMessage(); validate index bounds and
-	values length in C++, validate STRSXP/RAWSXP/VECSXP inputs before
-	mutating, and use index[i] consistently in TYPE_UINT32/TYPE_FIXED32
+	* src/wrapper_Message.cpp (Message__set_field_values): Use index[i] for
+	enum/message/group/uint32 and validate bounds, length, and input types
 	* src/wrapper_Message.cpp (Message__get_field_values): Validate index
-	bounds in C++ and use GetRepeatedBool() for TYPE_BOOL instead of
-	MESSAGE_GET_REPEATED_DOUBLE()
-	* R/set.R (set, fetch): Reject NA/NaN indices cleanly via anyNA()
-	* inst/tinytest/test_set.R: Add tinytest coverage for set() and
-	fetch() across repeated enum, message, group, bool, scalar, string,
-	and bytes fields as well as bounds, length, and cross-pool validation
+	bounds and use GetRepeatedBool() for TYPE_BOOL
+	* R/set.R (set, fetch): Reject NA/NaN indices via anyNA()
+	* inst/tinytest/test_set.R: Add tinytest suite for set() and fetch()
 
 2026-12-29  Randy Lai  <randy.cs.lai@gmail.com>
 
-	* src/rprotobuf.h (convertMessageForDescriptor,
-	convertMessageListForDescriptor, mergeMessage): Declare cross-pool
-	message conversion and merge helpers
+	* src/rprotobuf.h: Declare cross-pool conversion and merge helpers
 	* src/rprotobuf.cpp (convertMessageForDescriptor,
-	convertMessageListForDescriptor, mergeMessage): Fall back to binary
-	wire-format roundtrip when Descriptor pointers differ across pools
-	with matching full_name(), guard self-merge, and raise an R error on
-	type mismatch
+	convertMessageListForDescriptor, mergeMessage): Add wire-format fallback
 	* src/mutators.cpp (setNonRepeatedMessageField,
-	setRepeatedMessageField): Pre-convert cross-pool messages before
-	mutating target fields
+	setRepeatedMessageField): Pre-convert cross-pool messages
 	* src/wrapper_Message.cpp (Message__merge, Message__add_values,
-	Message__set_field_values): Use mergeMessage() and pre-convert
-	cross-pool messages before mutating repeated fields, guarding merged
-	allocation in Message__merge with std::unique_ptr
-	* inst/tinytest/test_messages.R: Add cross-pool merge, partial proto2,
-	submessage assignment, add(), set(), and extension tests across
-	resetDescriptorPool()
+	Message__set_field_values): Use cross-pool merge and pre-conversion
+	* inst/tinytest/test_messages.R: Add cross-pool copy and merge tests
 
 2026-12-17  Michael Chirico  <chiricom@google.com>
 
